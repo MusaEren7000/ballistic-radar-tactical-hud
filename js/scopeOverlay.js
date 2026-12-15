@@ -53,7 +53,7 @@ export class ScopeOverlayRenderer {
   resize() {
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.width = rect.width;
     this.height = rect.height;
     this.canvas.width = Math.round(this.width * this.dpr);

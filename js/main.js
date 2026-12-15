@@ -100,10 +100,13 @@ const state = {
   scopeOpen: false,
   lastHeartbeatAt: 0,
 
-  // Simulation time
+  // Simulation time & perf throttles
   simTime: 0,
   lastFrameTs: performance.now(),
+  lastRenderTs: 0,
   lastDopeComputeTs: 0,
+  lastEnvUiTs: 0,
+  lastAtmoKey: '',
   spotterOverrideUntil: 0,
 };
 
@@ -512,18 +515,25 @@ function adjustTurret(turret, clicks) {
   updateTurretUI();
 }
 
-function updateEnvironmentUI() {
-  state.atmo = computeAtmosphere(state.tempC, state.pressureHPa, state.humidityPct);
+function updateEnvironmentUI(force = true) {
+  const now = performance.now();
+  if (!force && now - state.lastEnvUiTs < 250) return;
+  state.lastEnvUiTs = now;
+
+  const atmoKey = `${state.tempC}_${state.pressureHPa}_${state.humidityPct}`;
+  if (atmoKey !== state.lastAtmoKey) {
+    state.lastAtmoKey = atmoKey;
+    state.atmo = computeAtmosphere(state.tempC, state.pressureHPa, state.humidityPct);
+    el.valTemp.textContent = `${state.tempC}°C`;
+    el.valPressure.textContent = `${state.pressureHPa} hPa`;
+    el.valHumidity.textContent = `${state.humidityPct}%`;
+    el.valDensity.textContent = state.atmo.airDensity.toFixed(3);
+    el.valDA.textContent = Math.round(state.atmo.densityAltitudeM);
+    el.valSos.textContent = Math.round(state.atmo.speedOfSound);
+  }
 
   el.valWindSpeed.textContent = `${state.effectiveWindSpeed.toFixed(1)} m/s`;
   el.valWindDir.textContent = `${Math.round(state.windDirDeg)}° (${compassLabel(state.windDirDeg)})`;
-  el.valTemp.textContent = `${state.tempC}°C`;
-  el.valPressure.textContent = `${state.pressureHPa} hPa`;
-  el.valHumidity.textContent = `${state.humidityPct}%`;
-
-  el.valDensity.textContent = state.atmo.airDensity.toFixed(3);
-  el.valDA.textContent = Math.round(state.atmo.densityAltitudeM);
-  el.valSos.textContent = Math.round(state.atmo.speedOfSound);
 
   const refAz = state.activeRefTarget ? state.activeRefTarget.azimuthDeg : state.cursorPolar.azimuthDeg;
   const comps = computeWindComponents(state.effectiveWindSpeed, state.effectiveWindDir, refAz);
@@ -533,7 +543,7 @@ function updateEnvironmentUI() {
 
 function recomputeBallistics(force = false) {
   const now = performance.now();
-  if (!force && now - state.lastDopeComputeTs < 65) return;
+  if (!force && now - state.lastDopeComputeTs < 250) return;
   state.lastDopeComputeTs = now;
 
   const refTarget = getReferenceTarget();
@@ -1220,9 +1230,19 @@ function bindEvents() {
   // Resize handling
   window.addEventListener('resize', () => {
     radarRenderer.resize();
+    windCompassRenderer.resize();
+    shotGroupRenderer.resize();
+    trajectoryRenderer.resize();
     if (state.scopeOpen) scopeRenderer.resize();
     shotGroupRenderer.render(state.shotGroup, state.activeRefTarget);
     trajectoryRenderer.render(state.currentSolution, state.dialedElevMil, state.zeroRangeM);
+  });
+
+  // Reset frame clock cleanly when returning to tab so physics doesn't jump
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      state.lastFrameTs = performance.now();
+    }
   });
 
   // Mode buttons
@@ -1657,6 +1677,29 @@ function updateClock() {
 }
 
 function frame(ts) {
+  // Pause completely when tab is hidden -> 0% background CPU/GPU load
+  if (document.hidden) {
+    state.lastFrameTs = ts;
+    requestAnimationFrame(frame);
+    return;
+  }
+
+  // Adaptive frame pacing: full 60fps during combat/aiming/scope, cool 30fps when idle
+  const isActiveCombat =
+    state.cursorInCanvas ||
+    state.scopeOpen ||
+    state.activeShots.length > 0 ||
+    state.shockwaves.length > 0 ||
+    state.convoyActive ||
+    state.duelActive ||
+    state.challengeActive;
+
+  if (!isActiveCombat && ts - state.lastRenderTs < 32) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  state.lastRenderTs = ts;
+
   const dt = Math.min(0.05, Math.max(0.001, (ts - state.lastFrameTs) / 1000));
   state.lastFrameTs = ts;
   state.simTime += dt;
@@ -1749,9 +1792,9 @@ function frame(ts) {
     }
   }
 
-  // 6. Periodic live DOPE & atmospheric readout refresh (~15 Hz)
+  // 6. Periodic live DOPE & atmospheric readout refresh (~4 Hz idle)
   recomputeBallistics(false);
-  updateEnvironmentUI();
+  updateEnvironmentUI(false);
 
   // 7. Render Radar Map, Live Wind Compass & Expandable FFP Sniper Scope (if open)
   radarRenderer.render(state, dt);

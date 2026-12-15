@@ -87,18 +87,27 @@ export class ShotGroupRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.width = 128;
+    this.height = 128;
+    this.dpr = 1;
+    this.resize();
+  }
+
+  resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.width = rect.width;
+    this.height = rect.height;
+    this.canvas.width = Math.round(this.width * this.dpr);
+    this.canvas.height = Math.round(this.height * this.dpr);
   }
 
   render(groupShots, refTarget) {
-    const rect = this.canvas.getBoundingClientRect();
-    if (rect.width < 10 || rect.height < 10) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = rect.width;
-    const h = rect.height;
-    if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
-      this.canvas.width = Math.round(w * dpr);
-      this.canvas.height = Math.round(h * dpr);
-    }
+    if (this.width < 10 || this.height < 10) this.resize();
+    const dpr = this.dpr;
+    const w = this.width;
+    const h = this.height;
 
     const ctx = this.ctx;
     ctx.save();
@@ -227,18 +236,27 @@ export class TrajectoryProfileRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.width = 280;
+    this.height = 80;
+    this.dpr = 1;
+    this.resize();
+  }
+
+  resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.width = rect.width;
+    this.height = rect.height;
+    this.canvas.width = Math.round(this.width * this.dpr);
+    this.canvas.height = Math.round(this.height * this.dpr);
   }
 
   render(solution, dialedElevMil, zeroRangeM) {
-    const rect = this.canvas.getBoundingClientRect();
-    if (rect.width < 10 || rect.height < 10) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = rect.width;
-    const h = rect.height;
-    if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
-      this.canvas.width = Math.round(w * dpr);
-      this.canvas.height = Math.round(h * dpr);
-    }
+    if (this.width < 10 || this.height < 10) this.resize();
+    const dpr = this.dpr;
+    const w = this.width;
+    const h = this.height;
 
     const ctx = this.ctx;
     ctx.save();
@@ -354,18 +372,33 @@ export class WindCompassRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.width = 94;
+    this.height = 94;
+    this.dpr = 1;
+    this.lastRenderKey = '';
+    this.resize();
+  }
+
+  resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.width = rect.width;
+    this.height = rect.height;
+    this.canvas.width = Math.round(this.width * this.dpr);
+    this.canvas.height = Math.round(this.height * this.dpr);
+    this.lastRenderKey = '';
   }
 
   render(windFromDeg, windSpeedMs, effectiveSpeed, effectiveDir) {
-    const rect = this.canvas.getBoundingClientRect();
-    if (rect.width < 10 || rect.height < 10) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = rect.width;
-    const h = rect.height;
-    if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
-      this.canvas.width = Math.round(w * dpr);
-      this.canvas.height = Math.round(h * dpr);
-    }
+    const key = `${Math.round(windFromDeg)}_${effectiveSpeed.toFixed(1)}_${Math.round(effectiveDir)}`;
+    if (key === this.lastRenderKey) return;
+    this.lastRenderKey = key;
+
+    if (this.width < 10 || this.height < 10) this.resize();
+    const dpr = this.dpr;
+    const w = this.width;
+    const h = this.height;
 
     const ctx = this.ctx;
     ctx.save();

@@ -60,7 +60,8 @@ export class RadarRenderer {
   resize() {
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Cap DPR at 1.5 to cut HiDPI GPU pixel fill-rate by ~44% with crisp lines
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.width = rect.width;
     this.height = rect.height;
     this.canvas.width = Math.round(this.width * this.dpr);
@@ -438,8 +439,8 @@ export class RadarRenderer {
     const sweepRad = -Math.PI / 2 + (this.sweepAngleDeg * Math.PI) / 180;
     const trailSpan = 0.24 * this.sweepDir; // ~14° trailing phosphor wake
 
-    // Phosphor wake slices
-    const steps = 14;
+    // Phosphor wake slices (6 clean slices for low GPU overhead)
+    const steps = 6;
     for (let i = 0; i < steps; i++) {
       const f0 = i / steps;
       const f1 = (i + 1) / steps;
@@ -486,10 +487,11 @@ export class RadarRenderer {
     ctx.save();
     ctx.beginPath();
     ctx.arc(this.originX, this.originY, r, startRad, endRad);
+    ctx.strokeStyle = `rgba(0, 240, 255, ${(1 - p) * 0.35})`;
+    ctx.lineWidth = 9 * (1 - p * 0.5);
+    ctx.stroke();
     ctx.strokeStyle = `rgba(0, 240, 255, ${(1 - p) * 0.95})`;
-    ctx.lineWidth = 4.5 * (1 - p * 0.5);
-    ctx.shadowColor = '#00F0FF';
-    ctx.shadowBlur = 14;
+    ctx.lineWidth = 3.2 * (1 - p * 0.5);
     ctx.stroke();
     ctx.restore();
   }
@@ -746,13 +748,14 @@ export class RadarRenderer {
       const sCur = this.worldToScreen(curWx, curWz);
       const sTail = this.worldToScreen(tailWx, tailWz);
       ctx.save();
-      ctx.strokeStyle = '#FF3B30';
-      ctx.lineWidth = 2.4;
-      ctx.shadowColor = '#FF3B30';
-      ctx.shadowBlur = 10;
+      ctx.strokeStyle = 'rgba(255, 59, 48, 0.35)';
+      ctx.lineWidth = 6.0;
       ctx.beginPath();
       ctx.moveTo(sTail.x, sTail.y);
       ctx.lineTo(sCur.x, sCur.y);
+      ctx.stroke();
+      ctx.strokeStyle = '#FF3B30';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
       ctx.restore();
     }
@@ -1200,13 +1203,14 @@ export class RadarRenderer {
       const sCur = this.worldToScreen(curWx, curWz);
       const sTail = this.worldToScreen(tailWx, tailWz);
       ctx.save();
-      ctx.strokeStyle = '#FF3B30';
-      ctx.lineWidth = 2.4;
-      ctx.shadowColor = '#FF3B30';
-      ctx.shadowBlur = 10;
+      ctx.strokeStyle = 'rgba(255, 59, 48, 0.35)';
+      ctx.lineWidth = 6.0;
       ctx.beginPath();
       ctx.moveTo(sTail.x, sTail.y);
       ctx.lineTo(sCur.x, sCur.y);
+      ctx.stroke();
+      ctx.strokeStyle = '#FF3B30';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
       ctx.restore();
     }
@@ -1330,13 +1334,13 @@ export class RadarRenderer {
           }
         }
 
-        // Glowing tracer tail
+        // Glowing tracer tail (double-stroke halo avoids expensive GPU shadowBlur)
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.28)';
+        ctx.lineWidth = 5.0;
+        ctx.stroke();
         ctx.strokeStyle = shot.tracerColor || '#00F0FF';
         ctx.lineWidth = 2.0;
-        ctx.shadowColor = shot.tracerColor || '#00F0FF';
-        ctx.shadowBlur = 8;
         ctx.stroke();
-        ctx.shadowBlur = 0;
 
         // Bright projectile tip
         ctx.fillStyle = '#FFFFFF';

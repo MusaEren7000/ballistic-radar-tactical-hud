@@ -932,10 +932,9 @@ body.theme-flir {
   display: flex;
   flex-direction: column;
   padding: 4px 8px;
-  background: rgba(7, 10, 14, 0.84);
+  background: rgba(7, 10, 14, 0.92);
   border: 1px solid var(--cyan-border);
   border-radius: 2px;
-  backdrop-filter: blur(4px);
 }
 
 .chip-k {
@@ -1033,7 +1032,7 @@ body.theme-flir {
   align-items: center;
   gap: 8px;
   padding: 5px 10px;
-  background: rgba(7, 10, 14, 0.9);
+  background: rgba(7, 10, 14, 0.94);
   border: 1px solid rgba(255, 184, 0, 0.55);
   border-radius: 2px;
   font-size: 0.62rem;
@@ -1044,7 +1043,6 @@ body.theme-flir {
   max-width: calc(100% - 210px);
   overflow: hidden;
   text-overflow: ellipsis;
-  backdrop-filter: blur(4px);
 }
 
 .spotter-bar .spotter-tag {
