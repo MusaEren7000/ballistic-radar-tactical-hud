@@ -1669,6 +1669,233 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* ============================================================================
+   INTERACTIVE SPOTLIGHT TUTORIAL
+   ============================================================================ */
+.tut-root {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  pointer-events: auto;
+}
+
+.tut-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 11, 0.78);
+  backdrop-filter: blur(2px);
+  transition: opacity 0.25s ease;
+}
+
+.tut-root.has-spotlight .tut-backdrop {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tut-spotlight {
+  position: fixed;
+  border: 2px solid var(--cyan);
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 9999px rgba(4, 7, 11, 0.78),
+    0 0 26px rgba(0, 240, 255, 0.42),
+    inset 0 0 18px rgba(0, 240, 255, 0.14);
+  pointer-events: none;
+  transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              height 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.2s ease;
+  z-index: 141;
+}
+
+.tut-card {
+  position: fixed;
+  width: 430px;
+  max-width: calc(100vw - 28px);
+  padding: 16px 18px;
+  background: rgba(15, 22, 32, 0.98);
+  border: 1px solid var(--cyan);
+  box-shadow: 0 12px 45px rgba(0, 0, 0, 0.75), 0 0 28px rgba(0, 240, 255, 0.22);
+  z-index: 150;
+  pointer-events: auto;
+  transition: left 0.16s ease-out, top 0.16s ease-out;
+}
+
+.tut-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.tut-eyebrow {
+  font-size: 0.6rem;
+  color: var(--cyan);
+  letter-spacing: 0.12em;
+}
+
+.tut-title {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  color: #F4FBFF;
+}
+
+.tut-skip {
+  padding: 3px 8px;
+  background: var(--bg);
+  border: 1px solid rgba(124, 149, 168, 0.38);
+  color: var(--text-muted);
+  font-size: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 2px;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+
+.tut-skip:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.tut-progress {
+  height: 3px;
+  background: rgba(0, 240, 255, 0.14);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.tut-progress-fill {
+  height: 100%;
+  width: 14%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+  transition: width 0.24s ease;
+}
+
+.tut-body {
+  font-size: 0.72rem;
+  line-height: 1.58;
+  color: #CFE2EE;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tut-body p {
+  margin: 0;
+}
+
+.tut-body ul {
+  margin: 2px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tut-body li::marker {
+  color: var(--cyan);
+}
+
+.tut-body strong,
+.tut-body b {
+  color: #FFFFFF;
+}
+
+.tut-body code {
+  padding: 1px 5px;
+  background: rgba(0, 240, 255, 0.12);
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  color: var(--cyan);
+  border-radius: 2px;
+  font-size: 0.67rem;
+}
+
+.tut-tip {
+  padding: 6px 8px;
+  background: rgba(0, 240, 255, 0.06);
+  border-left: 2px solid var(--cyan);
+  color: #A8D8EA;
+  font-size: 0.67rem;
+}
+
+.tut-action-slot {
+  margin-top: 11px;
+}
+
+.tut-try-btn {
+  width: 100%;
+  padding: 8px 10px;
+  background: rgba(50, 215, 75, 0.14);
+  border: 1px solid var(--green);
+  color: var(--green);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.15s ease;
+}
+
+.tut-try-btn:hover {
+  background: rgba(50, 215, 75, 0.26);
+  box-shadow: 0 0 16px rgba(50, 215, 75, 0.3);
+}
+
+.tut-try-btn.done {
+  background: rgba(50, 215, 75, 0.24);
+  color: #E2FFE7;
+}
+
+.tut-foot {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(0, 240, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tut-foot .tac-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.tut-dots {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.tut-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 240, 255, 0.45);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tut-dot.done {
+  background: rgba(0, 240, 255, 0.45);
+}
+
+.tut-dot.active {
+  width: 18px;
+  border-radius: 4px;
+  background: var(--cyan);
+  border-color: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+/* ============================================================================
    RESPONSIVE BREAKPOINTS
    ============================================================================ */
 @media (max-width: 1180px) {

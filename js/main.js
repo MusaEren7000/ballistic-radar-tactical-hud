@@ -31,6 +31,7 @@ import { ConvoyInterceptMode } from './convoy.js';
 import { CounterSniperDuel } from './duel.js';
 import { RadarRenderer } from './radarCanvas.js';
 import { ScopeOverlayRenderer } from './scopeOverlay.js';
+import { TacticalTutorial } from './tutorial.js';
 import {
   ShotGroupRenderer,
   TrajectoryProfileRenderer,
@@ -122,6 +123,7 @@ const el = {
   btnHelp: document.getElementById('btnHelp'),
   helpModal: document.getElementById('helpModal'),
   btnHelpClose: document.getElementById('btnHelpClose'),
+  btnReplayTutorial: document.getElementById('btnReplayTutorial'),
 
   // Left panel
   caliberGrid: document.getElementById('caliberGrid'),
@@ -245,6 +247,18 @@ const scopeRenderer = new ScopeOverlayRenderer(el.scopeCanvas);
 const shotGroupRenderer = new ShotGroupRenderer(el.shotGroupCanvas);
 const trajectoryRenderer = new TrajectoryProfileRenderer(el.trajectoryCanvas);
 const windCompassRenderer = new WindCompassRenderer(el.windCompassCanvas);
+
+const tutorial = new TacticalTutorial({
+  onSyncDope: () => {
+    if (state.challengeActive) stopChallengeMode(false);
+    if (state.convoyActive) stopConvoyMode(false);
+    if (state.duelActive) stopDuelMode(false);
+    state.lockedTargetId = 'ST-03';
+    recomputeBallistics(true);
+    syncDopeToTurrets();
+  },
+  onPlayClick: (freq) => audio.playUiTick(freq),
+});
 
 // ============================================================================
 // HELPERS
@@ -1316,6 +1330,12 @@ function bindEvents() {
     audio.playUiTick(720);
     el.helpModal.classList.add('hidden');
   });
+  el.btnReplayTutorial.addEventListener('click', () => {
+    audio.playUiTick(960);
+    el.helpModal.classList.add('hidden');
+    if (state.scopeOpen) toggleScopeOverlay(false);
+    tutorial.start(0);
+  });
   el.helpModal.addEventListener('click', (e) => {
     if (e.target === el.helpModal) el.helpModal.classList.add('hidden');
   });
@@ -1525,6 +1545,7 @@ function bindEvents() {
 
   // Tactical Keyboard Shortcuts
   window.addEventListener('keydown', (e) => {
+    if (tutorial.active) return;
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
     const step = e.shiftKey ? 10 : 1;
 
@@ -1766,6 +1787,11 @@ function init() {
 
   updateClock();
   setInterval(updateClock, 1000);
+
+  // Auto-launch interactive tactical briefing on a player's very first visit
+  if (!tutorial.hasCompletedBefore()) {
+    setTimeout(() => tutorial.start(0), 220);
+  }
 
   requestAnimationFrame((ts) => {
     state.lastFrameTs = ts;
