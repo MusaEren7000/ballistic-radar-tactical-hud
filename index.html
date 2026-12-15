@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BALLISTIC RADAR // TACTICAL HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="hud-scanlines" aria-hidden="true"></div>
+
+  <!-- TOP COMMAND HEADER -->
+  <header class="hud-header">
+    <div class="header-left">
+      <div class="brand-emblem" aria-hidden="true">
+        <span class="emblem-ring"></span>
+        <span class="emblem-core"></span>
+      </div>
+      <div class="brand-text">
+        <h1 class="brand-title">BALLISTIC RADAR <span class="slash">//</span> TACTICAL HUD</h1>
+        <div class="brand-sub mono">FIRE CONTROL SYSTEM v4.2 · SECTOR ALPHA-09 · 100M–1200M</div>
+      </div>
+    </div>
+
+    <div class="header-center">
+      <div class="mode-switch" role="group" aria-label="Operating mode">
+        <button id="btnModeFree" class="mode-btn active" data-mode="free">
+          <span class="status-dot"></span>FREE RANGE
+        </button>
+        <button id="btnModeChallenge" class="mode-btn" data-mode="challenge">
+          <span class="status-dot warn"></span>CHALLENGE
+        </button>
+        <button id="btnModeConvoy" class="mode-btn" data-mode="convoy">
+          <span class="status-dot amber"></span>CONVOY
+        </button>
+        <button id="btnModeDuel" class="mode-btn" data-mode="duel">
+          <span class="status-dot purple"></span>SNIPER DUEL
+        </button>
+      </div>
+    </div>
+
+    <div class="header-right mono">
+      <div class="sys-pill">
+        <span class="pulse-dot"></span>
+        <span>RADAR ONLINE</span>
+      </div>
+      <div class="sys-clock" id="hudClock">00:00:00Z</div>
+      <button id="btnOpticTheme" class="icon-btn" title="Wissel Optiek Modus (HUD / NVG / FLIR) [V]" aria-label="Optic theme">
+        <span id="opticThemeLabel">HUD</span>
+      </button>
+      <button id="btnAudio" class="icon-btn" title="Geluid aan/uit [M]" aria-label="Geluid aan/uit">
+        <span id="audioIcon">SFX: ON</span>
+      </button>
+      <button id="btnHelp" class="icon-btn" title="Besturing & Ballistiek uitleg" aria-label="Help">
+        <span>[?] OPS</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN COMMAND CENTER -->
+  <main class="hud-grid">
+
+    <!-- ================================================================
+         LEFT PANEL: BALLISTIC CALCULATOR & SCOPE CONTROLS
+         ================================================================ -->
+    <aside class="hud-panel panel-left">
+      <!-- Platform / Caliber Selector -->
+      <section class="module corner-box">
+        <div class="module-head">
+          <h2>PLATFORM // KALIBER</h2>
+          <span class="badge mono" id="platformBadge">.308 WIN</span>
+        </div>
+        <div class="caliber-grid" id="caliberGrid">
+          <!-- Populated dynamically from PLATFORMS -->
+        </div>
+        <div class="ammo-strip" id="ammoStrip" role="group" aria-label="Ammunition type">
+          <button class="ammo-btn active mono" data-ammo="match" title="FMJ Match — Hoogste precisie">MATCH</button>
+          <button class="ammo-btn mono" data-ammo="api" title="AP-I — +5% snelheid, 2x pantserdoorboring">AP-I</button>
+          <button class="ammo-btn mono" data-ammo="het" title="HE-T — 18m explosieve blast radius" id="btnAmmoHet">HE-T</button>
+          <button class="ammo-btn mono" data-ammo="sub" title="Subsonic — 315 m/s stealth ballistiek">SUB</button>
+        </div>
+        <div class="platform-specs mono" id="platformSpecs">
+          <span>MV: <b>792 m/s</b></span>
+          <span>BC: <b>0.243 G7</b></span>
+          <span>MOA: <b>0.72</b></span>
+        </div>
+      </section>
+
+      <!-- Zero Distance & Scope Units -->
+      <section class="module corner-box">
+        <div class="module-head">
+          <h2>VIZIER &amp; ZERO-AFSTAND</h2>
+          <div class="unit-toggle" id="unitToggle" role="group" aria-label="Scope units">
+            <button class="seg-btn active" data-unit="MIL">MIL</button>
+            <button class="seg-btn" data-unit="MOA">MOA</button>
+          </div>
+        </div>
+
+        <div class="zero-row">
+          <span class="field-label mono">ZERO</span>
+          <div class="zero-group" id="zeroGroup">
+            <button class="seg-btn active" data-zero="100">100M</button>
+            <button class="seg-btn" data-zero="200">200M</button>
+            <button class="seg-btn" data-zero="300">300M</button>
+          </div>
+        </div>
+
+        <!-- Scope Turrets (Elevation & Windage) -->
+        <div class="turrets-stack">
+          <div class="turret-card">
+            <div class="turret-top">
+              <span class="turret-name">ELEVATION <span class="key-hint">[W/S]</span></span>
+              <span class="turret-val mono" id="valElev">+0.0 MIL</span>
+            </div>
+            <div class="turret-controls">
+              <button class="click-btn coarse" data-turret="elev" data-delta="-10">-1.0</button>
+              <button class="click-btn" data-turret="elev" data-delta="-1">-0.1</button>
+              <div class="turret-meter" id="meterElev" title="Scrollwiel ondersteund">
+                <div class="meter-track"><div class="meter-bar" id="barElev"></div></div>
+              </div>
+              <button class="click-btn" data-turret="elev" data-delta="1">+0.1</button>
+              <button class="click-btn coarse" data-turret="elev" data-delta="10">+1.0</button>
+            </div>
+          </div>
+
+          <div class="turret-card">
+            <div class="turret-top">
+              <span class="turret-name">WINDAGE <span class="key-hint">[A/D]</span></span>
+              <span class="turret-val mono" id="valWind">0.0 MIL</span>
+            </div>
+            <div class="turret-controls">
+              <button class="click-btn coarse" data-turret="wind" data-delta="-10">L 1.0</button>
+              <button class="click-btn" data-turret="wind" data-delta="-1">L 0.1</button>
+              <div class="turret-meter" id="meterWind" title="Scrollwiel ondersteund">
+                <div class="meter-track"><div class="meter-bar center-bar" id="barWind"></div></div>
+              </div>
+              <button class="click-btn" data-turret="wind" data-delta="1">R 0.1</button>
+              <button class="click-btn coarse" data-turret="wind" data-delta="10">R 1.0</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="turret-actions">
+          <button id="btnSyncDope" class="tac-btn primary" title="Zet vizier direct op berekende DOPE [Q]">
+            SYNC DOPE <span class="key-hint">[Q]</span>
+          </button>
+          <button id="btnZeroScope" class="tac-btn ghost" title="Reset kliks naar 0 [R]">
+            RESET 0.0 <span class="key-hint">[R]</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Live Ballistic Solution (DOPE) -->
+      <section class="module corner-box module-grow">
+        <div class="module-head">
+          <h2>BALLISTIEK // DOPE</h2>
+          <span class="badge mono" id="dopeTargetBadge">500M</span>
+        </div>
+
+        <div class="dope-grid mono">
+          <div class="dope-cell highlight">
+            <span class="lbl">DOPE ELEV</span>
+            <strong id="solElev">+0.0 MIL</strong>
+          </div>
+          <div class="dope-cell highlight">
+            <span class="lbl">DOPE WIND</span>
+            <strong id="solWind">0.0 MIL</strong>
+          </div>
+          <div class="dope-cell">
+            <span class="lbl">BULLET DROP</span>
+            <strong id="solDrop">0 cm</strong>
+          </div>
+          <div class="dope-cell">
+            <span class="lbl">WIND DRIFT</span>
+            <strong id="solDrift">0 cm</strong>
+          </div>
+          <div class="dope-cell">
+            <span class="lbl">VLUCHTTIJD</span>
+            <strong id="solTof">0.00 s</strong>
+          </div>
+          <div class="dope-cell">
+            <span class="lbl">ENERGIE</span>
+            <strong id="solEnergy">0 J</strong>
+          </div>
+          <div class="dope-cell">
+            <span class="lbl">SNELHEID</span>
+            <strong id="solVel">0 m/s</strong>
+          </div>
+          <div class="dope-cell">
+            <span class="lbl">MOVING LEAD</span>
+            <strong id="solLead">0.0 MIL</strong>
+          </div>
+        </div>
+
+        <!-- Side-view ballistic arc canvas -->
+        <div class="trajectory-wrap">
+          <canvas id="trajectoryCanvas"></canvas>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ================================================================
+         CENTER STAGE: INTERACTIVE TOP-DOWN RANGE & RADAR MAP
+         ================================================================ -->
+    <section class="radar-stage corner-box" id="radarStage">
+      <canvas id="radarCanvas"></canvas>
+
+      <!-- Top-Left Live Cursor & Sector Telemetry -->
+      <div class="canvas-hud hud-tl mono">
+        <div class="hud-chip">
+          <span class="chip-k">AIM RNG</span>
+          <span class="chip-v" id="hudAimRange">--- M</span>
+        </div>
+        <div class="hud-chip">
+          <span class="chip-k">AZIMUTH</span>
+          <span class="chip-v" id="hudAimAz">0.0°</span>
+        </div>
+        <div class="hud-chip">
+          <span class="chip-k">LOCKED</span>
+          <span class="chip-v cyan" id="hudLockedTgt">NONE</span>
+        </div>
+      </div>
+
+      <!-- Top-Center Challenge Mode Active Bar -->
+      <div class="challenge-banner hidden" id="challengeBanner">
+        <div class="ch-stat">
+          <span class="ch-lbl">TIME</span>
+          <span class="ch-val mono" id="chTime">75.0s</span>
+        </div>
+        <div class="ch-priority">
+          <span class="ch-tag">PRIORITY TARGET</span>
+          <span class="ch-tgt mono" id="chTargetCallout">ST-03 // 500M</span>
+        </div>
+        <div class="ch-stat">
+          <span class="ch-lbl">SCORE</span>
+          <span class="ch-val mono green" id="chScore">0</span>
+        </div>
+        <div class="ch-stat">
+          <span class="ch-lbl">STREAK</span>
+          <span class="ch-val mono cyan" id="chStreak">x0</span>
+        </div>
+        <button id="btnStopChallenge" class="ch-abort mono" title="Stop Challenge">ABORT</button>
+      </div>
+
+      <!-- Top-Center Convoy Intercept Active Bar -->
+      <div class="convoy-banner hidden" id="convoyBanner">
+        <div class="ch-stat">
+          <span class="ch-lbl">WAVE</span>
+          <span class="ch-val mono cyan" id="cvWave">01</span>
+        </div>
+        <div class="cv-integrity-box">
+          <div class="cv-int-head mono">
+            <span>SECTOR INTEGRITY</span>
+            <b id="cvIntegrityTxt">100%</b>
+          </div>
+          <div class="cv-int-track"><div class="cv-int-fill" id="cvIntegrityBar"></div></div>
+        </div>
+        <div class="ch-stat">
+          <span class="ch-lbl">KILLS</span>
+          <span class="ch-val mono green" id="cvKills">0</span>
+        </div>
+        <div class="ch-stat">
+          <span class="ch-lbl">SCORE</span>
+          <span class="ch-val mono" id="cvScore">0</span>
+        </div>
+        <div class="cv-abilities">
+          <button id="btnDrone" class="ability-btn mono" title="Recon Drone: markeert lead & doorbreekt EW jamming [E]">
+            [E] DRONE
+          </button>
+          <button id="btnEmp" class="ability-btn emp mono" title="EMP Pulse: bevriest alle voertuigen voor 4.5s [F]">
+            [F] EMP
+          </button>
+        </div>
+        <button id="btnStopConvoy" class="ch-abort mono" title="Stop Convoy Intercept">ABORT</button>
+      </div>
+
+      <!-- Top-Center Counter-Sniper Duel Active Bar -->
+      <div class="duel-banner hidden" id="duelBanner">
+        <div class="ch-stat">
+          <span class="ch-lbl">ROUND</span>
+          <span class="ch-val mono cyan" id="dlRound">01</span>
+        </div>
+        <div class="cv-integrity-box">
+          <div class="cv-int-head mono">
+            <span>OVERWATCH HP</span>
+            <b id="dlHpTxt">100%</b>
+          </div>
+          <div class="cv-int-track"><div class="cv-int-fill" id="dlHpBar"></div></div>
+        </div>
+        <div class="ch-priority">
+          <span class="ch-tag">HOSTILE SNIPER</span>
+          <span class="ch-tgt mono" id="dlEnemyStatus">GHOST-01 · CONCEALED</span>
+        </div>
+        <div class="ch-stat">
+          <span class="ch-lbl">KILLS</span>
+          <span class="ch-val mono green" id="dlKills">0</span>
+        </div>
+        <div class="cv-abilities">
+          <button id="btnFlare" class="ability-btn emp mono" title="Launch Recon Illumination Flare bij cursor of akoestische peiling [G]">
+            [G] FLARE
+          </button>
+        </div>
+        <button id="btnStopDuel" class="ch-abort mono" title="Stop Counter-Sniper Duel">ABORT</button>
+      </div>
+
+      <!-- Top-Right Target Legend & Quick Toggles -->
+      <div class="canvas-hud hud-tr mono">
+        <span class="legend-item"><i class="lg-dot steel"></i>STAAL</span>
+        <span class="legend-item"><i class="lg-dot popup"></i>POP-UP</span>
+        <span class="legend-item"><i class="lg-dot vehicle"></i>VOERTUIG</span>
+      </div>
+
+      <!-- Bottom-Center Live Spotter Callout Bar -->
+      <div class="spotter-bar mono" id="spotterBar">
+        <span class="spotter-tag">SPOTTER</span>
+        <span class="spotter-msg" id="spotterMsg">DIAL ELEV +3.7 MIL · WIND L 1.1 MIL — OF DRUK [Q] SYNC DOPE</span>
+      </div>
+
+      <!-- Bottom-Right Tactical Fire & Map Controls -->
+      <div class="canvas-hud hud-br">
+        <button id="btnScopeView" class="map-btn mono" title="Open interactieve FFP Sniper Scope (6x-24x + mirage & holdovers) [TAB]">SCOPE [TAB]</button>
+        <button id="btnTogglePip" class="map-btn active mono" title="Toon/verberg FFP Vizier PiP">PIP</button>
+        <button id="btnClearMarkers" class="map-btn mono" title="Wis inslagmarkers op kaart">CLEAR</button>
+        <button id="btnFireMain" class="fire-btn mono" title="Vuur schot [LMB of SPACE]">
+          <span class="fire-dot"></span>FIRE [SPACE]
+        </button>
+      </div>
+
+      <!-- Expandable Interactive FFP Sniper Scope Overlay -->
+      <div class="scope-overlay hidden" id="scopeOverlay">
+        <canvas id="scopeCanvas"></canvas>
+        <div class="scope-controls mono">
+          <button class="scope-zoom-btn" data-mag="6">6X</button>
+          <button class="scope-zoom-btn active" data-mag="12">12X</button>
+          <button class="scope-zoom-btn" data-mag="24">24X</button>
+          <button id="btnExitScope" class="scope-zoom-btn exit">RADAR [TAB]</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         RIGHT PANEL: ENVIRONMENT, SHOT GROUP & TELEMETRY LOG
+         ================================================================ -->
+    <aside class="hud-panel panel-right">
+      <!-- Live Environmental Conditions -->
+      <section class="module corner-box">
+        <div class="module-head">
+          <h2>OMGEVINGSVARIABELEN</h2>
+          <button id="btnGusts" class="mini-toggle active mono" title="Dynamische windvlagen aan/uit">GUSTS: ON</button>
+        </div>
+
+        <div class="env-wind-row">
+          <div class="compass-box" title="Klik of sleep om windrichting in te stellen">
+            <canvas id="windCompassCanvas"></canvas>
+          </div>
+          <div class="wind-sliders">
+            <div class="slider-group">
+              <div class="slider-head mono">
+                <span>WINDSNELHEID</span>
+                <b id="valWindSpeed">4.5 m/s</b>
+              </div>
+              <input type="range" id="inpWindSpeed" min="0" max="22" step="0.5" value="4.5" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head mono">
+                <span>WINDRICHTING</span>
+                <b id="valWindDir">270° (W)</b>
+              </div>
+              <input type="range" id="inpWindDir" min="0" max="355" step="5" value="270" />
+            </div>
+            <div class="wind-components mono">
+              <span>CROSS: <b id="valCrosswind">+4.5</b></span>
+              <span>HEAD: <b id="valHeadwind">0.0</b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="env-atmo-grid">
+          <div class="slider-group">
+            <div class="slider-head mono">
+              <span>TEMP</span>
+              <b id="valTemp">15°C</b>
+            </div>
+            <input type="range" id="inpTemp" min="-20" max="50" step="1" value="15" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head mono">
+              <span>DRUK</span>
+              <b id="valPressure">1013 hPa</b>
+            </div>
+            <input type="range" id="inpPressure" min="880" max="1050" step="1" value="1013" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head mono">
+              <span>VOCHT</span>
+              <b id="valHumidity">50%</b>
+            </div>
+            <input type="range" id="inpHumidity" min="0" max="100" step="5" value="50" />
+          </div>
+        </div>
+
+        <div class="atmo-readout mono">
+          <span>ρ <b id="valDensity">1.225</b> kg/m³</span>
+          <span>DA <b id="valDA">0</b>m</span>
+          <span>MACH <b id="valSos">340</b>m/s</span>
+        </div>
+      </section>
+
+      <!-- Live Shot Group / MOA Dispersion Analyzer -->
+      <section class="module corner-box">
+        <div class="module-head">
+          <h2>SHOT GROUP // MOA DISPERSION</h2>
+          <button id="btnClearGroup" class="mini-toggle mono" title="Reset shot group meting">RESET</button>
+        </div>
+
+        <div class="group-layout">
+          <div class="group-canvas-wrap">
+            <canvas id="shotGroupCanvas"></canvas>
+          </div>
+          <div class="group-metrics mono">
+            <div class="g-metric">
+              <span class="lbl">SHOTS / HITS</span>
+              <strong id="grpHits">0 / 0 (0%)</strong>
+            </div>
+            <div class="g-metric">
+              <span class="lbl">EXTREME SPREAD</span>
+              <strong id="grpEs" class="cyan">0.00 MOA</strong>
+              <small id="grpEsCm">0.0 cm</small>
+            </div>
+            <div class="g-metric">
+              <span class="lbl">MEAN RADIUS</span>
+              <strong id="grpMr">0.00 MOA</strong>
+            </div>
+            <div class="g-metric">
+              <span class="lbl">MEAN POI (X/Y)</span>
+              <strong id="grpPoi">0 / 0 cm</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Last Shot Impact Telemetry & Live Log -->
+      <section class="module corner-box module-grow">
+        <div class="module-head">
+          <h2>IMPACT TELEMETRIE &amp; LOG</h2>
+          <span class="impact-status mono" id="lastShotBadge">STANDBY</span>
+        </div>
+
+        <div class="last-shot-strip mono" id="lastShotStrip">
+          <div><span>DROP</span><b id="lsDrop">--</b></div>
+          <div><span>DRIFT</span><b id="lsDrift">--</b></div>
+          <div><span>TOF</span><b id="lsTof">--</b></div>
+          <div><span>ENERGY</span><b id="lsEnergy">--</b></div>
+        </div>
+
+        <div class="shot-log mono" id="shotLog">
+          <div class="log-empty">KLIK OP DE RADARKAART OF DRUK [SPACE] OM TE VUREN.</div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- TACTICAL CHALLENGE AFTER-ACTION REPORT MODAL -->
+  <div class="modal-backdrop hidden" id="aarModal" role="dialog" aria-modal="true">
+    <div class="modal-card corner-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow mono">TACTICAL CHALLENGE // AFTER-ACTION REPORT</div>
+          <h2 id="aarRank">SHARPSHOOTER</h2>
+        </div>
+        <span class="aar-record hidden mono" id="aarRecord">NEW RECORD</span>
+      </div>
+      <div class="aar-grid mono">
+        <div class="aar-cell">
+          <span>FINAL SCORE</span>
+          <strong class="green" id="aarScore">0</strong>
+        </div>
+        <div class="aar-cell">
+          <span>HIGH SCORE</span>
+          <strong class="cyan" id="aarHighScore">0</strong>
+        </div>
+        <div class="aar-cell">
+          <span>ACCURACY</span>
+          <strong id="aarAcc">0%</strong>
+        </div>
+        <div class="aar-cell">
+          <span>HITS / SHOTS</span>
+          <strong id="aarHits">0 / 0</strong>
+        </div>
+        <div class="aar-cell">
+          <span>BEST STREAK</span>
+          <strong class="cyan" id="aarStreak">0</strong>
+        </div>
+        <div class="aar-cell">
+          <span>AVG ENGAGE</span>
+          <strong id="aarEngage">0.0s</strong>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnAarRetry" class="tac-btn primary">OPNIEUW STARTEN</button>
+        <button id="btnAarClose" class="tac-btn ghost">TERUG NAAR FREE RANGE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPS BRIEFING / CONTROLS MODAL -->
+  <div class="modal-backdrop hidden" id="helpModal" role="dialog" aria-modal="true">
+    <div class="modal-card corner-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow mono">OPERATOR MANUAL // BALLISTIC RADAR</div>
+          <h2>TACTICAL CONTROLS &amp; DOPE</h2>
+        </div>
+        <button id="btnHelpClose" class="mini-toggle mono">SLUITEN [ESC]</button>
+      </div>
+      <div class="help-body mono">
+        <p><strong>1. DOELWIT LOCKEN &amp; VUREN:</strong> Beweeg over de radarkaart om afstand en azimut te meten. <b>Rechtermuisklik</b> vergrendelt een doelwit voor de DOPE-calculator. <b>Linkermuisklik</b> of <b>[SPACE]</b> vuurt een schot af.</p>
+        <p><strong>2. VIZIER CORRIGEREN (MIL / MOA):</strong> Stel <b>Elevation</b> (<b>[W/S]</b> of scrollwiel) in tegen zwaartekracht-drop en <b>Windage</b> (<b>[A/D]</b>) tegen zijwind. In Free Range kun je ook <b>SYNC DOPE [Q]</b> gebruiken om direct in te stellen.</p>
+        <p><strong>3. BEWEGENDE DOELEN:</strong> Voertuigen rijden tijdens de vluchttijd (TOF) door. Gebruik de berekende <b>MOVING LEAD</b> of mik voor het voertuig uit!</p>
+        <p><strong>4. TACTICAL CHALLENGE:</strong> Raak willekeurig gemarkeerde prioriteitsdoelen zo snel mogelijk binnen 75 seconden. Eerste-schot treffers geven bonuspunten en +2s tijd!</p>
+        <p><strong>5. CONVOY INTERCEPT (OVERWATCH):</strong> Onderschep golven vijandelijke voertuigen (Scouts, Armored APC's, EW Jammers) voordat ze de sector verlaten. Gebruik <b>AP-I</b> tegen pantser, <b>HE-T</b> voor explosieve splash-schade, <b>[E] DRONE</b> tegen jamming, <b>[F] EMP</b> om voertuigen stil te leggen en <b>[V]</b> voor HUD/NVG/FLIR-optiek!</p>
+        <p><strong>6. COUNTER-SNIPER DUEL &amp; FFP SCOPE [TAB]:</strong> Spoor een verborgen vijandelijke sluipschutter op via korte <b>Scope Glints</b>, <b>Akoestische Peilingen</b>, <b>[V] FLIR</b>-warmtebeeld en <b>[G] Recon Flares</b>. Druk <b>[TAB]</b> (of klik op de Optic PiP) voor de volledige <b>6x–24x FFP Sniper Scope</b> met wind-mirage, directe MIL-holdovers, vapor-trace en <b>[SHIFT]</b> adem inhouden!</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
